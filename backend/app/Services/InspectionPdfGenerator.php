@@ -90,6 +90,8 @@ class InspectionPdfGenerator
         $this->text(self::MARGIN, $this->currentY, 'CHECKLISTA SBA (systematiskt brandskyddsarbete) Kvartalskontroll', 15, true);
         $this->currentY -= 20;
         $this->text(self::MARGIN, $this->currentY, 'BRF VIGELSJÖHÖJDEN', 12, true);
+        $this->currentY -= 18;
+        $this->text(self::MARGIN, $this->currentY, $inspection->title, 12, true);
         $this->currentY -= 24;
 
         $completed = $inspection->completed_at?->format('Y-m-d H:i') ?? '-';
