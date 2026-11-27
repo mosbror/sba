@@ -1,5 +1,7 @@
 <template>
   <main class="app-shell">
+    <AppNavigation />
+
     <section class="hero-card">
       <p class="eyebrow">BRF VIGELSJÖHÖJDEN</p>
       <h1>Brandskyddskontroller</h1>

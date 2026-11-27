@@ -16,7 +16,10 @@ type InspectionSummary = {
 }
 
 const { data: inspections, pending, error, refresh } = await useFetch<InspectionSummary[]>(`${config.public.apiBase}/inspections`, {
-  default: () => []
+  default: () => [],
+  headers: {
+    accept: 'application/json'
+  }
 })
 
 function statusLabel(status: InspectionSummary['status']): string {
@@ -42,10 +45,7 @@ onMounted(() => {
 
 <template>
   <main class="page-shell">
-    <nav class="top-nav">
-      <NuxtLink to="/">Översikt</NuxtLink>
-      <NuxtLink to="/inspections/new">Ny kontroll</NuxtLink>
-    </nav>
+    <AppNavigation />
 
     <section class="content-card">
       <p class="eyebrow">Brandskyddskontroller</p>

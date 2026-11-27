@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Building;
 use App\Models\Inspection;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,9 +12,59 @@ class ReferenceDataTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function signIn(): User
+    {
+        $user = User::query()->firstOrFail();
+
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    public function test_protected_api_requires_authentication(): void
+    {
+        $this->seed();
+
+        $this->getJson('/api/buildings')
+            ->assertUnauthorized();
+    }
+
+    public function test_user_can_log_in_with_username_and_password(): void
+    {
+        $this->seed();
+
+        $this->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
+            ->postJson('/api/login', [
+                'username' => 'admin',
+                'password' => 'password',
+            ])
+            ->assertOk()
+            ->assertJsonPath('user.username', 'admin');
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_invalid_login_is_rejected(): void
+    {
+        $this->seed();
+
+        $this->withSession(['_token' => 'test-csrf-token'])
+            ->withHeader('X-CSRF-TOKEN', 'test-csrf-token')
+            ->postJson('/api/login', [
+                'username' => 'admin',
+                'password' => 'fel-losenord',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Fel användarnamn eller lösenord.');
+
+        $this->assertGuest();
+    }
+
     public function test_seeded_buildings_are_available_from_api(): void
     {
         $this->seed();
+        $this->signIn();
 
         $this->getJson('/api/buildings')
             ->assertOk()
@@ -26,6 +77,7 @@ class ReferenceDataTest extends TestCase
     public function test_current_checklist_template_matches_reference_sections(): void
     {
         $this->seed();
+        $this->signIn();
 
         $this->getJson('/api/checklist-templates/current')
             ->assertOk()
@@ -48,6 +100,7 @@ class ReferenceDataTest extends TestCase
     public function test_creating_inspection_snapshots_selected_buildings_and_checklist_items(): void
     {
         $this->seed();
+        $this->signIn();
 
         $buildingIds = Building::query()
             ->whereIn('name', ['1A', '5B'])
@@ -77,6 +130,7 @@ class ReferenceDataTest extends TestCase
     public function test_inspection_can_be_read_and_checklist_result_saved(): void
     {
         $this->seed();
+        $this->signIn();
 
         $buildingId = Building::query()->where('name', '1A')->valueOrFail('id');
 
@@ -113,6 +167,7 @@ class ReferenceDataTest extends TestCase
     public function test_inspections_can_be_listed_completed_and_downloaded_as_pdf(): void
     {
         $this->seed();
+        $this->signIn();
 
         $buildingIds = Building::query()
             ->whereIn('name', ['1A', '1B'])

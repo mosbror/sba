@@ -32,7 +32,11 @@ type Inspection = {
 }
 
 const saveState = ref<Record<number, string>>({})
-const { data: inspection, pending, error, refresh } = await useFetch<Inspection>(`${config.public.apiBase}/inspections/${route.params.id}`)
+const { data: inspection, pending, error, refresh } = await useFetch<Inspection>(`${config.public.apiBase}/inspections/${route.params.id}`, {
+  headers: {
+    accept: 'application/json'
+  }
+})
 
 const building = computed(() => {
   return inspection.value?.buildings.find((item) => String(item.id) === String(route.params.buildingId))
@@ -62,7 +66,7 @@ async function saveResult(result: Result, changes: Partial<Result>): Promise<voi
   saveState.value[result.id] = 'Sparar…'
 
   try {
-    await $fetch(`${config.public.apiBase}/inspection-results/${result.id}`, {
+    await useApiFetch(`/inspection-results/${result.id}`, {
       method: 'PUT',
       body: {
         status: result.status,
@@ -73,7 +77,12 @@ async function saveResult(result: Result, changes: Partial<Result>): Promise<voi
     })
     saveState.value[result.id] = 'Sparad'
     await refresh()
-  } catch {
+  } catch (error: any) {
+    if (error?.statusCode === 401) {
+      await navigateTo('/login')
+      return
+    }
+
     saveState.value[result.id] = 'Kunde inte spara'
   }
 }
@@ -81,11 +90,7 @@ async function saveResult(result: Result, changes: Partial<Result>): Promise<voi
 
 <template>
   <main class="page-shell checklist-page">
-    <nav class="top-nav">
-      <NuxtLink :to="`/inspections/${route.params.id}`">Till byggnader</NuxtLink>
-      <NuxtLink to="/inspections">Tidigare kontroller</NuxtLink>
-      <NuxtLink to="/">Översikt</NuxtLink>
-    </nav>
+    <AppNavigation :back-to="`/inspections/${route.params.id}`" back-label="Till byggnader" />
 
     <section class="content-card">
       <p class="eyebrow">Byggnad</p>

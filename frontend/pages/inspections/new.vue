@@ -25,7 +25,10 @@ const isSubmitting = ref(false)
 const submitError = ref('')
 
 const { data: buildings, pending, error } = await useFetch<Building[]>(`${config.public.apiBase}/buildings`, {
-  default: () => []
+  default: () => [],
+  headers: {
+    accept: 'application/json'
+  }
 })
 
 const canCreate = computed(() => {
@@ -56,7 +59,7 @@ async function createInspection(): Promise<void> {
   isSubmitting.value = true
 
   try {
-    const inspection = await $fetch<CreatedInspection>(`${config.public.apiBase}/inspections`, {
+    const inspection = await useApiFetch<CreatedInspection>('/inspections', {
       method: 'POST',
       body: {
         title: title.value.trim(),
@@ -66,7 +69,12 @@ async function createInspection(): Promise<void> {
     })
 
     await navigateTo(`/inspections/${inspection.id}`)
-  } catch {
+  } catch (error: any) {
+    if (error?.statusCode === 401) {
+      await navigateTo('/login')
+      return
+    }
+
     submitError.value = 'Kunde inte skapa kontrollen. Kontrollera anslutningen och försök igen.'
   } finally {
     isSubmitting.value = false
@@ -76,9 +84,7 @@ async function createInspection(): Promise<void> {
 
 <template>
   <main class="page-shell">
-    <nav class="top-nav">
-      <NuxtLink to="/">Tillbaka</NuxtLink>
-    </nav>
+    <AppNavigation />
 
     <section class="content-card">
       <p class="eyebrow">Ny kontroll</p>

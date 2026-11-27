@@ -119,7 +119,13 @@ Do not put Caddy in the SBA Compose stack. Add these blocks to the existing VPS 
 
 ```caddyfile
 sba-app.mosnet.cyou {
-    reverse_proxy sba-app:3000
+    handle /api/* {
+        reverse_proxy sba-api:8080
+    }
+
+    handle {
+        reverse_proxy sba-app:3000
+    }
 }
 
 sba-api.mosnet.cyou {
@@ -151,6 +157,7 @@ Edit `.env.production` and set at minimum:
 - `GHCR_OWNER`
 - `IMAGE_TAG`, usually `latest` or a release tag like `v1.0.0`
 - `APP_KEY`
+- `SBA_ADMIN_PASSWORD` before running the production seeder
 - `DB_PASSWORD`
 - `DB_ROOT_PASSWORD`
 
@@ -159,7 +166,7 @@ Production URL defaults are:
 ```text
 APP_URL=https://sba-api.mosnet.cyou
 FRONTEND_URL=https://sba-app.mosnet.cyou
-NUXT_PUBLIC_API_BASE=https://sba-api.mosnet.cyou/api
+NUXT_PUBLIC_API_BASE=/api
 ```
 
 Generate an `APP_KEY` from the backend image:
@@ -170,6 +177,19 @@ docker run --rm ghcr.io/${GHCR_OWNER}/sba-backend:${IMAGE_TAG:-latest} \
 ```
 
 Paste the returned value into `.env.production` as `APP_KEY=...`.
+
+If production logs show `Illuminate\\Encryption\\MissingAppKeyException`, fix the live env and recreate the backend:
+
+```bash
+cd /srv/containers/sba.mosnet.cyou
+
+KEY=$(docker run --rm ghcr.io/${GHCR_OWNER}/sba-backend:${IMAGE_TAG:-latest} \
+  php artisan key:generate --show)
+
+sed -i "s|^APP_KEY=.*|APP_KEY=${KEY}|" .env.production
+
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d backend
+```
 
 Do not commit `.env.production`.
 
@@ -247,6 +267,17 @@ docker compose \
   --env-file .env.production \
   -f docker-compose.prod.yml \
   exec -T backend php artisan db:seed --force
+```
+
+Important: set `SBA_ADMIN_PASSWORD` in `.env.production` first. In production the seeder will refuse to create/update the admin user with an empty password.
+
+To rotate the login password later without editing the database manually:
+
+```bash
+docker compose \
+  --env-file .env.production \
+  -f docker-compose.prod.yml \
+  exec -T backend php artisan sba:set-password admin 'NEW_STRONG_PASSWORD'
 ```
 
 Unlike local development, production startup does not run migrations or seeders automatically.

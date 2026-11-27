@@ -37,7 +37,11 @@ type CompletionError = {
   }
 }
 
-const { data: inspection, pending, error, refresh } = await useFetch<Inspection>(`${config.public.apiBase}/inspections/${route.params.id}`)
+const { data: inspection, pending, error, refresh } = await useFetch<Inspection>(`${config.public.apiBase}/inspections/${route.params.id}`, {
+  headers: {
+    accept: 'application/json'
+  }
+})
 const isCompleting = ref(false)
 const completeError = ref('')
 const missingBuildings = ref<Array<{ id: number; name: string; missing_count: number }>>([])
@@ -93,11 +97,16 @@ async function completeInspection(): Promise<void> {
   isCompleting.value = true
 
   try {
-    inspection.value = await $fetch<Inspection>(`${config.public.apiBase}/inspections/${inspection.value.id}/complete`, {
+    inspection.value = await useApiFetch<Inspection>(`/inspections/${inspection.value.id}/complete`, {
       method: 'POST'
     })
     await refresh()
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.statusCode === 401) {
+      await navigateTo('/login')
+      return
+    }
+
     const completionError = error as CompletionError
     completeError.value = completionError.data?.message || completionError.message || 'Kunde inte slutföra kontrollen.'
     missingBuildings.value = completionError.data?.missing_buildings || []
@@ -110,11 +119,7 @@ async function completeInspection(): Promise<void> {
 <template>
   <NuxtPage v-if="route.params.buildingId" />
   <main v-else class="page-shell">
-    <nav class="top-nav">
-      <NuxtLink to="/inspections">Tidigare kontroller</NuxtLink>
-      <NuxtLink to="/inspections/new">Ny kontroll</NuxtLink>
-      <NuxtLink to="/">Översikt</NuxtLink>
-    </nav>
+    <AppNavigation />
 
     <section class="content-card">
       <p class="eyebrow">Brandskyddskontroll</p>

@@ -9,6 +9,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,12 +17,20 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        $adminPassword = app()->environment('production')
+            ? env('SBA_ADMIN_PASSWORD')
+            : env('SBA_ADMIN_PASSWORD', 'password');
+
+        if (! is_string($adminPassword) || $adminPassword === '') {
+            throw new RuntimeException('SBA_ADMIN_PASSWORD must be set before seeding the admin user.');
+        }
+
         User::query()->updateOrCreate(
             ['username' => 'admin'],
             [
                 'name' => 'SBA-admin',
                 'email' => null,
-                'password' => Hash::make('password'),
+                'password' => Hash::make($adminPassword),
             ],
         );
 
