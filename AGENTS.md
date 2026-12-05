@@ -75,6 +75,21 @@ Use `Checklista SBA.pdf` as the current source of truth for initial checklist wo
 - Implement username/password login, secure password hashing, authenticated app routes, and logout.
 - Use normal Laravel/PHP security if Laravel is chosen: validation, ORM/prepared queries, escaped output, secure cookies/session settings, CSRF where applicable, no production stack traces.
 - Keep roles/permissions out of v1 unless the user explicitly asks.
+- Implemented: Laravel session auth (`POST /api/login`, `POST /api/logout`, `GET /api/me`, `GET /api/csrf-cookie`), all other API routes gated behind `auth` middleware. Single seeded user `admin`.
+- Production requires `SBA_ADMIN_PASSWORD` env before `db:seed --force` runs (seeder throws otherwise). To rotate the password without reseeding: `php artisan sba:set-password admin '<password>'`.
+- Cookie-session auth requires same-origin frontend/API. `NUXT_PUBLIC_API_BASE` must stay `/api` (same-origin via the Nuxt server proxy), never the cross-domain API URL — cross-domain breaks login on iPad Safari (third-party cookie blocking).
+- `TRUSTED_PROXIES` env is set in prod but only takes effect because `bootstrap/app.php` calls `$middleware->trustProxies(at: '*')`. Without that call the login rate-limiter buckets by the proxy's IP, not the real client.
+- `config/app.php` timezone is `Europe/Stockholm` (not UTC) — this is a Swedish-only app, timestamps should match wall-clock time in PDFs/UI.
+- `frontend/nuxt.config.ts` sets a `viewport` meta tag. Without it mobile browsers render at desktop width, which both over-widens UI (login box) and causes scroll/zoom snapping on every tap.
+
+## Local build quirk
+
+- Local containers run as root, so generated `.nuxt`/`.output` can end up root-owned. If a local `npm run build` fails with `EACCES`, fix ownership before retrying: `docker run --rm -v "$PWD/frontend:/app" -w /app node:22-bookworm-slim chown -R 1000:1000 .nuxt .output`.
+
+## Git branching
+
+- `git flow` is configured with `gitflow.branch.master=master` and `gitflow.branch.develop=dev` (these were previously swapped in git config — fix that pair if git-flow commands act backwards).
+- Releases are tagged `v*`; `.github/workflows/docker-image.yml` builds and pushes `ghcr.io/.../sba-{backend,frontend}:latest` and `:<tag>` on tag push only (no action needed beyond tagging).
 
 ## Verified commands
 

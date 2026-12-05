@@ -31,7 +31,11 @@ export async function useApiFetch<T>(path: string, options: any = {}): Promise<T
     }
   }
 
-  return await $fetch<T>(`${baseUrl}${path}`, {
+  // Vid server-rendering (full sidladdning) skickar vanliga $fetch inte med webbläsarens cookie,
+  // så /me ger 401 och man hamnar på inloggningen. useRequestFetch vidarebefordrar cookien.
+  const fetcher = import.meta.server ? useRequestFetch() : $fetch
+
+  return await fetcher<T>(`${baseUrl}${path}`, {
     ...options,
     method,
     headers,

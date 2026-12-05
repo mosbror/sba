@@ -92,27 +92,48 @@ async function saveResult(result: Result, changes: Partial<Result>): Promise<voi
   <main class="page-shell checklist-page">
     <AppNavigation :back-to="`/inspections/${route.params.id}`" back-label="Till byggnader" />
 
+    <header v-if="building && inspection" class="building-header">
+      <div class="building-header-row">
+        <NuxtLink class="icon-button" :to="`/inspections/${route.params.id}`" aria-label="Till byggnader">
+          <AppIcon name="chevron-left" :size="24" />
+        </NuxtLink>
+        <div class="building-header-text">
+          <h1>Byggnad {{ building.name }}</h1>
+          <p>{{ inspection.title }} · {{ handledCount }} av {{ totalCount }} hanterade</p>
+        </div>
+      </div>
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Framsteg"
+        aria-valuemin="0"
+        :aria-valuemax="totalCount"
+        :aria-valuenow="handledCount"
+      >
+        <span :style="{ width: `${totalCount > 0 ? Math.round((handledCount / totalCount) * 100) : 0}%` }" />
+      </div>
+    </header>
+
     <section class="content-card">
-      <p class="eyebrow">Byggnad</p>
-      <p v-if="pending">Hämtar checklista…</p>
-      <p v-else-if="error" class="error-text">Kunde inte hämta checklistan.</p>
+      <p v-if="pending && !inspection">Hämtar checklista…</p>
+      <p v-else-if="error && !inspection" class="error-text">Kunde inte hämta checklistan.</p>
       <template v-else-if="building && inspection">
-        <header class="building-header">
-          <div>
-            <h1>{{ building.name }}</h1>
-            <p>{{ inspection.title }} · {{ handledCount }}/{{ totalCount }} hanterade punkter</p>
-            <p v-if="isCompleted" class="success-text">Kontrollen är slutförd och låst.</p>
-          </div>
-        </header>
+        <p v-if="isCompleted" class="success-text">Kontrollen är slutförd och låst.</p>
 
         <section v-for="section in sections" :key="section.title" class="checklist-section">
           <h2>{{ section.title }}</h2>
           <article v-for="result in section.results" :key="result.id" class="checklist-item">
             <p>{{ result.text }}</p>
             <div class="status-actions" role="group" aria-label="Status">
-              <button type="button" :disabled="isCompleted" :class="{ selected: result.status === 'ok' }" @click="saveResult(result, { status: 'ok' })">OK</button>
-              <button type="button" :disabled="isCompleted" :class="{ selected: result.status === 'remark' }" @click="saveResult(result, { status: 'remark' })">Anmärkning</button>
-              <button type="button" :disabled="isCompleted" :class="{ selected: result.status === 'not_applicable' }" @click="saveResult(result, { status: 'not_applicable' })">Ej tillämplig</button>
+              <button type="button" class="status-ok" :disabled="isCompleted" :class="{ selected: result.status === 'ok' }" :aria-pressed="result.status === 'ok'" @click="saveResult(result, { status: 'ok' })">
+                <AppIcon name="check" />OK
+              </button>
+              <button type="button" class="status-remark" :disabled="isCompleted" :class="{ selected: result.status === 'remark' }" :aria-pressed="result.status === 'remark'" @click="saveResult(result, { status: 'remark' })">
+                <AppIcon name="flag" />Anmärkning
+              </button>
+              <button type="button" class="status-na" :disabled="isCompleted" :class="{ selected: result.status === 'not_applicable' }" :aria-pressed="result.status === 'not_applicable'" @click="saveResult(result, { status: 'not_applicable' })">
+                <AppIcon name="minus" />Ej tillämplig
+              </button>
             </div>
 
             <div v-if="result.status === 'remark'" class="remark-fields">
